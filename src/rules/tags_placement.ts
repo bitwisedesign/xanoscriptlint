@@ -68,6 +68,18 @@ function memberKind(line: string): string | null {
   return match?.[1] ?? null;
 }
 
+function declarationType(line: string): string | null {
+  const match = /^([A-Za-z_][A-Za-z0-9_]*)\b/.exec(line.trim());
+  return match?.[1] ?? null;
+}
+
+function isAnchor(kind: string, objectType: string | null): boolean {
+  if (ANCHORS.has(kind)) {
+    return true;
+  }
+  return kind === "actions" && objectType === "mcp_server_trigger";
+}
+
 function skipBackward(lines: string[], start: number): { blanks: number[]; prev: number } {
   const blanks: number[] = [];
   let j = start;
@@ -146,6 +158,7 @@ function findTagsSites(lines: string[]): TagsSite[] {
       continue;
     }
     const closeLine = i;
+    const objectType = declarationType(lines[openLine]);
     const members: { line: number; kind: string }[] = [];
     for (let line = openLine + 1; line < closeLine; line += 1) {
       if (literals.has(line) || isCommentLine(lines[line]) || depths.starts[line] !== 1) {
@@ -159,7 +172,7 @@ function findTagsSites(lines: string[]): TagsSite[] {
     }
     const tagsMembers = members.filter((member) => member.kind === "tags");
     const tagsMember = tagsMembers[tagsMembers.length - 1];
-    const firstAnchorMember = members.find((member) => ANCHORS.has(member.kind));
+    const firstAnchorMember = members.find((member) => isAnchor(member.kind, objectType));
     const firstAnchor =
       firstAnchorMember === undefined
         ? null
@@ -345,7 +358,7 @@ function violationsFor(
 export const tagsPlacement: Rule = {
   id: "tags_placement",
   description:
-    "tags sits immediately before the first of llm, tools, test, cache, external_access, history, or guid, with blank lines matching Xano push form",
+    "tags sits immediately before the first of llm, tools, test, cache, external_access, history, or guid, and before actions on mcp_server_trigger, with blank lines matching Xano push form",
   defaultEnabled: false,
   defaultSeverity: "warning",
   lint(file: SourceFile, options: RuleOptions): Violation[] {

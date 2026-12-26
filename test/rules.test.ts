@@ -4312,6 +4312,121 @@ ${inlineTagsLine(TAGS_SHORT)}
     assert.equal(tagsHits(misplaced, { disabled_rules: ["tags_placement"] }).length, 0);
   });
 
+  it("tags_placement accepts mcp_server_trigger tags immediately before actions", () => {
+    const text = `mcp_server_trigger check_visitor {
+  mcp_server = "Bookshop"
+
+  input {
+    json? auth
+  }
+
+  stack {
+    var $greeting {
+      value = "hello"
+    }
+  }
+
+  response = {greeting: $greeting}
+  tags = ["books", "demo"]
+  actions = {connection: true}
+  guid = "example-guid-1"
+}`;
+    assert.deepEqual(tagsHits(text), []);
+  });
+
+  it("tags_placement flags mcp_server_trigger tags after actions", () => {
+    const text = `mcp_server_trigger check_visitor {
+  mcp_server = "Bookshop"
+
+  input {
+    json? auth
+  }
+
+  stack {
+    var $greeting {
+      value = "hello"
+    }
+  }
+
+  response = {greeting: $greeting}
+  actions = {connection: true}
+  tags = ["books", "demo"]
+  guid = "example-guid-1"
+}`;
+    const hits = tagsHits(text);
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0]?.severity, "warning");
+    assert.equal(hits[0]?.message, "tags must be placed immediately before `actions`");
+  });
+
+  it("tags_placement accepts table_trigger tags after actions", () => {
+    const text = `table_trigger on_insert {
+  stack {
+  }
+
+  actions = {insert: true}
+  tags = ["books", "demo"]
+  guid = "example-guid-2"
+}`;
+    assert.deepEqual(tagsHits(text), []);
+  });
+
+  it("tags_placement flags table_trigger tags before actions", () => {
+    const text = `table_trigger on_insert {
+  stack {
+  }
+
+  tags = ["books", "demo"]
+  actions = {insert: true}
+  guid = "example-guid-2"
+}`;
+    const hits = tagsHits(text);
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0]?.message, "tags must be placed immediately before `guid`");
+  });
+
+  it("tags_placement flags mcp_server_trigger tags not immediately before guid when actions is absent", () => {
+    const afterGuid = `mcp_server_trigger check_visitor {
+  mcp_server = "Bookshop"
+
+  input {
+    json? auth
+  }
+
+  stack {
+    var $greeting {
+      value = "hello"
+    }
+  }
+
+  response = {greeting: $greeting}
+  guid = "example-guid-1"
+  tags = ["books", "demo"]
+}`;
+    const hits = tagsHits(afterGuid);
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0]?.message, "tags must be placed immediately before `guid`");
+
+    const beforeGuid = `mcp_server_trigger check_visitor {
+  mcp_server = "Bookshop"
+
+  input {
+    json? auth
+  }
+
+  stack {
+    var $greeting {
+      value = "hello"
+    }
+  }
+
+  response = {greeting: $greeting}
+  tags = ["books", "demo"]
+  guid = "example-guid-1"
+}`;
+    assert.deepEqual(tagsHits(beforeGuid), []);
+  });
+
   it("no_trailing_comments flags comments in the construct tail", () => {
     const aboveGuid = `function "example" {
   input {
