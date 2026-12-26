@@ -20,7 +20,7 @@
 | [`quote_negative_numeric_default`](#quote_negative_numeric_default) | opt-in | warning | yes | Negative numeric defaults must be quoted |
 | [`separator_indentation`](#separator_indentation) | opt-in | warning | yes | Whitespace-only lines use the enclosing block opener's indent; empty lines in `"""` strings use the opener's indent plus 2 |
 | [`statement_spacing`](#statement_spacing) | opt-in | warning | yes | Blank lines between sibling statements only after a multi-line statement or next to a comment |
-| [`tags_placement`](#tags_placement) | opt-in | warning | yes | `tags` sits immediately before the first of `llm`, `tools`, `test`, `cache`, `external_access`, `history`, or `guid`, with Xano blank-line rules |
+| [`tags_placement`](#tags_placement) | opt-in | warning | yes | `tags` sits immediately before the first of `llm`, `tools`, `test`, `cache`, `external_access`, `history`, or `guid`, and before `actions` on `mcp_server_trigger`, with Xano blank-line rules |
 | [`transaction_boundaries`](#transaction_boundaries) | opt-in | error | no | `lock = true` and `db.transaction` sit at the right boundary; caller-transaction callees are not run outside one |
 | [`transaction_locks`](#transaction_locks) | opt-in | error | no | A single read whose value feeds a later write of that table, or a list read whose rows drive per-row writes, must be locked in the write's `db.transaction`; locked lists sort by `id` ascending |
 | [`transaction_stale_reads`](#transaction_stale_reads) | opt-in | warning | no | A write inside `db.transaction` must not rely on a read of that table from outside it |
@@ -537,9 +537,9 @@ Auto-fixable with `--fix`: every blank in a forbidden gap is deleted. The rule r
 
 Off by default; enable with `opt_in_rules` or `--opt-in`. Default severity is warning.
 
-Xano places a declaration's `tags = [...]` immediately before the first of `llm`, `tools`, `test`, `cache`, `external_access`, `history`, or `guid`. Everything else in the body — `canonical`, `response`, `input`, `stack`, `schema` — stays above `tags`. A missing `tags` is allowed.
+Xano places a declaration's `tags = [...]` immediately before the first of `llm`, `tools`, `test`, `cache`, `external_access`, `history`, or `guid`. On `mcp_server_trigger`, `actions` is also an anchor, so `tags` sits above `actions` when both are present. Other object types, including `table_trigger`, keep `actions` out of that set. Everything else in the body — `canonical`, `response`, `input`, `stack`, `schema` — stays above `tags`. A missing `tags` is allowed.
 
-Blank lines follow the predecessor and the form of the array. Exactly one blank line above `tags` when the previous statement is a bare `}` or `]`. No blank line above otherwise. Exactly one blank line below `tags` when a following member exists and the array is wrapped, or when that member is a `test` block. No blank line below when a single-line `tags` is followed by `guid`, `llm`, `tools`, `cache`, `external_access`, or `history`, or when `tags` is the last member of the declaration.
+Blank lines follow the predecessor and the form of the array. Exactly one blank line above `tags` when the previous statement is a bare `}` or `]`. No blank line above otherwise. Exactly one blank line below `tags` when a following member exists and the array is wrapped, or when that member is a `test` block. No blank line below when a single-line `tags` is followed by `guid`, `llm`, `tools`, `cache`, `external_access`, `history`, or `mcp_server_trigger` `actions`, or when `tags` is the last member of the declaration.
 
 ```xs
   canonical = "wDft"
@@ -583,6 +583,13 @@ Blank lines follow the predecessor and the form of the array. Exactly one blank 
   tags = ["domain:cms", "surface:catalog"]
   history = false
   guid = "g1"
+```
+
+```xs
+  response = {greeting: $greeting}
+  tags = ["books", "demo"]
+  actions = {connection: true}
+  guid = "example-guid-1"
 ```
 
 The wrapped vs inline form is owned by [`wrap_tags_values`](#wrap_tags_values). This rule only moves the block and normalizes the surrounding blanks. Comments immediately above an anchor stay with that anchor.

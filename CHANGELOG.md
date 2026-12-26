@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `tags_placement` treats `actions` as an anchor on `mcp_server_trigger`, so `tags` sits above `actions` as Xano writes it on pull. Other object types, including `table_trigger`, are unchanged.
+
 ## [0.11.0] - 2026-11-25
 
 ### Added

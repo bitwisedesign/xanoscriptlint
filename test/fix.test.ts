@@ -2490,6 +2490,185 @@ ${inlineTagsLine(TAGS_SHORT)}
     assert.equal(again.text, expected);
   });
 
+  it("leaves mcp_server_trigger tags immediately before actions", () => {
+    const text = `mcp_server_trigger check_visitor {
+  mcp_server = "Bookshop"
+
+  input {
+    json? auth
+  }
+
+  stack {
+    var $greeting {
+      value = "hello"
+    }
+  }
+
+  response = {greeting: $greeting}
+  tags = ["books", "demo"]
+  actions = {connection: true}
+  guid = "example-guid-1"
+}`;
+    const result = fixFile(
+      { path: "mcp-server-trigger-tags.xs", text },
+      config({ only_rules: ["tags_placement"] }),
+    );
+    assert.equal(result.changed, false);
+    assert.equal(result.text, text);
+  });
+
+  it("moves mcp_server_trigger tags before actions", () => {
+    const text = `mcp_server_trigger check_visitor {
+  mcp_server = "Bookshop"
+
+  input {
+    json? auth
+  }
+
+  stack {
+    var $greeting {
+      value = "hello"
+    }
+  }
+
+  response = {greeting: $greeting}
+  actions = {connection: true}
+  tags = ["books", "demo"]
+  guid = "example-guid-1"
+}`;
+    const expected = `mcp_server_trigger check_visitor {
+  mcp_server = "Bookshop"
+
+  input {
+    json? auth
+  }
+
+  stack {
+    var $greeting {
+      value = "hello"
+    }
+  }
+
+  response = {greeting: $greeting}
+  tags = ["books", "demo"]
+  actions = {connection: true}
+  guid = "example-guid-1"
+}`;
+    const result = fixFile(
+      { path: "mcp-server-trigger-tags-after-actions.xs", text },
+      config({ only_rules: ["tags_placement"] }),
+    );
+    assert.equal(result.changed, true);
+    assert.equal(result.text, expected);
+    assert.equal(result.corrections[0]?.ruleId, "tags_placement");
+
+    const again = fixFile(
+      { path: "mcp-server-trigger-tags-after-actions.xs", text: result.text },
+      config({ only_rules: ["tags_placement"] }),
+    );
+    assert.equal(again.changed, false);
+    assert.equal(again.text, expected);
+  });
+
+  it("leaves table_trigger tags after actions", () => {
+    const text = `table_trigger on_insert {
+  stack {
+  }
+
+  actions = {insert: true}
+  tags = ["books", "demo"]
+  guid = "example-guid-2"
+}`;
+    const result = fixFile(
+      { path: "table-trigger-tags.xs", text },
+      config({ only_rules: ["tags_placement"] }),
+    );
+    assert.equal(result.changed, false);
+    assert.equal(result.text, text);
+  });
+
+  it("moves table_trigger tags before guid when they precede actions", () => {
+    const text = `table_trigger on_insert {
+  stack {
+  }
+
+  tags = ["books", "demo"]
+  actions = {insert: true}
+  guid = "example-guid-2"
+}`;
+    const expected = `table_trigger on_insert {
+  stack {
+  }
+
+  actions = {insert: true}
+  tags = ["books", "demo"]
+  guid = "example-guid-2"
+}`;
+    const result = fixFile(
+      { path: "table-trigger-tags-before-actions.xs", text },
+      config({ only_rules: ["tags_placement"] }),
+    );
+    assert.equal(result.changed, true);
+    assert.equal(result.text, expected);
+
+    const again = fixFile(
+      { path: "table-trigger-tags-before-actions.xs", text: result.text },
+      config({ only_rules: ["tags_placement"] }),
+    );
+    assert.equal(again.changed, false);
+    assert.equal(again.text, expected);
+  });
+
+  it("moves mcp_server_trigger tags before guid when actions is absent", () => {
+    const text = `mcp_server_trigger check_visitor {
+  mcp_server = "Bookshop"
+
+  input {
+    json? auth
+  }
+
+  stack {
+    var $greeting {
+      value = "hello"
+    }
+  }
+
+  response = {greeting: $greeting}
+  guid = "example-guid-1"
+  tags = ["books", "demo"]
+}`;
+    const expected = `mcp_server_trigger check_visitor {
+  mcp_server = "Bookshop"
+
+  input {
+    json? auth
+  }
+
+  stack {
+    var $greeting {
+      value = "hello"
+    }
+  }
+
+  response = {greeting: $greeting}
+  tags = ["books", "demo"]
+  guid = "example-guid-1"
+}`;
+    const result = fixFile(
+      { path: "mcp-server-trigger-tags-after-guid.xs", text },
+      config({ only_rules: ["tags_placement"] }),
+    );
+    assert.equal(result.changed, true);
+    assert.equal(result.text, expected);
+
+    const again = fixFile(
+      { path: "mcp-server-trigger-tags-after-guid.xs", text: result.text },
+      config({ only_rules: ["tags_placement"] }),
+    );
+    assert.equal(again.changed, false);
+    assert.equal(again.text, expected);
+  });
+
   it("moves tags before tests and leaves guid spacing intact", () => {
     const text = `function "Widgets/cascade_complete" {
   input {
